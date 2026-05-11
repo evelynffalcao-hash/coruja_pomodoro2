@@ -1,0 +1,202 @@
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🦉 Foco Coruja: Método Pomodoro</title>
+    <style>
+        body {
+            background-color: #001f3f;
+            color: #e0e0e0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background-color: #002b56;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+        }
+        h1 { color: white; margin-bottom: 1.5rem; font-size: 1.8rem; }
+        .input-group { margin-bottom: 1.5rem; text-align: left; }
+        label { display: block; margin-bottom: 0.5rem; font-weight: bold; }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #00509d;
+            background-color: #001f3f;
+            color: white;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+        .row { display: flex; gap: 10px; margin-bottom: 1.5rem; }
+        .row > div { flex: 1; }
+        button {
+            width: 100%;
+            padding: 15px;
+            background-color: #003366;
+            color: white;
+            border: 1px solid #00509d;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: bold;
+        }
+        button:hover { background-color: #00509d; }
+        #timer-display {
+            font-size: 3.5rem;
+            margin: 1.5rem 0;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .status-msg { margin-top: 1rem; font-style: italic; min-height: 1.5em; }
+        .progress-container {
+            background-color: #001f3f;
+            border-radius: 10px;
+            margin: 1rem 0;
+            height: 10px;
+            overflow: hidden;
+            display: none;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background-color: #00d4ff;
+            transition: width 1s linear;
+        }
+        .checkbox-group {
+            margin-top: 2rem;
+            padding-top: 1rem;
+            border-top: 1px solid #00509d;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🦉 Foco Coruja</h1>
+    
+    <div class="input-group">
+        <label>O que vai estudar?</label>
+        <input type="text" id="tarefa" placeholder="Ex: Anatomia, SQL...">
+    </div>
+
+    <div class="row">
+        <div>
+            <label>Estudo</label>
+            <select id="tempoEstudo">
+                <option value="20">20 min</option>
+                <option value="30">30 min</option>
+                <option value="40">40 min</option>
+            </select>
+        </div>
+        <div>
+            <label>Pausa</label>
+            <select id="tempoPausa">
+                <option value="5">5 min</option>
+                <option value="10">10 min</option>
+                <option value="15">15 min</option>
+            </select>
+        </div>
+    </div>
+
+    <button id="btnAcao" onclick="iniciarTimer()">Iniciar Ciclo</button>
+
+    <div id="timer-display">00:00</div>
+    
+    <div class="progress-container" id="progressContainer">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div class="status-msg" id="statusMsg"></div>
+
+    <div class="checkbox-group" id="conclusaoArea">
+        <label style="display: flex; align-items: center; justify-content: center; cursor: pointer;">
+            <input type="checkbox" id="checkConcluido" style="width: 20px; margin-right: 10px;" onchange="marcarConcluido()">
+            Concluir estudo
+        </label>
+    </div>
+</div>
+
+<audio id="alertaSonoro">
+    <source src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+    let timer;
+    let tempoRestante;
+    let totalSegundos;
+    const display = document.getElementById('timer-display');
+    const statusMsg = document.getElementById('statusMsg');
+    const progressBar = document.getElementById('progress-bar');
+    const progressContainer = document.getElementById('progressContainer');
+    const conclusaoArea = document.getElementById('conclusaoArea');
+    const som = document.getElementById('alertaSonoro');
+
+    function iniciarTimer() {
+        const tarefa = document.getElementById('tarefa').value;
+        if (!tarefa) {
+            alert("🦉 Por favor, digite o nome do estudo primeiro!");
+            return;
+        }
+
+        clearInterval(timer);
+        const minutos = parseInt(document.getElementById('tempoEstudo').value);
+        totalSegundos = minutos * 60;
+        tempoRestante = totalSegundos;
+
+        statusMsg.innerHTML = `🚀 Iniciando estudo: <b>${tarefa}</b><br>🦉 <i>Hu-hu! Hora de focar!</i>`;
+        progressContainer.style.display = 'block';
+        conclusaoArea.style.display = 'none';
+        document.getElementById('checkConcluido').checked = false;
+
+        atualizarDisplay();
+        
+        timer = setInterval(() => {
+            tempoRestante--;
+            atualizarDisplay();
+            
+            let progresso = ((totalSegundos - tempoRestante) / totalSegundos) * 100;
+            progressBar.style.width = progresso + "%";
+
+            if (tempoRestante <= 0) {
+                clearInterval(timer);
+                finalizarCiclo();
+            }
+        }, 1000);
+    }
+
+    function atualizarDisplay() {
+        const m = Math.floor(tempoRestante / 60);
+        const s = tempoRestante % 60;
+        display.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        document.title = `(${display.innerText}) Foco Coruja`;
+    }
+
+    function finalizarCiclo() {
+        som.play();
+        statusMsg.innerHTML = "✅ Ciclo concluído!<br>🦉 <i>Hu-hu! Você terminou! Hora de descansar.</i>";
+        conclusaoArea.style.display = 'block';
+        progressBar.style.width = "100%";
+    }
+
+    function marcarConcluido() {
+        if(document.getElementById('checkConcluido').checked) {
+            alert("🎉 Parabéns pelo progresso!");
+        }
+    }
+</script>
+
+</body>
+</html>
